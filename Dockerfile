@@ -26,5 +26,6 @@ FROM gcr.io/distroless/python3-debian12 AS image
 WORKDIR /
 COPY --from=build /venv/fn /venv/fn
 EXPOSE 9443
-USER nonroot:nonroot
+# nonroot:nonroot of the distroless image
+USER 65532:65532
 ENTRYPOINT ["/venv/fn/bin/function"]

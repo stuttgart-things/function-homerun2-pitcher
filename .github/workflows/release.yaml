@@ -52,18 +52,25 @@ jobs:
           echo "version=$BEFORE" >> "$GITHUB_OUTPUT"
           echo "Latest tag before release: $BEFORE"
 
-      - name: Semantic release
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          module: github.com/stuttgart-things/dagger/release@v0.82.1
-          call: >-
-            semantic
-            --src .
-            --token env:GITHUB_TOKEN
-            --dry-run-only=${{ github.event.inputs.dry-run-only || 'false' }}
-          cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+      - name: Install Dagger
+        shell: bash
         env:
+          DAGGER_VERSION: "1.0.1"
+        run: |
+          curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR="$RUNNER_TEMP/bin" DAGGER_VERSION="$DAGGER_VERSION" sh
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Semantic release
+        shell: bash
+        env:
+          DAGGER_CLOUD_TOKEN: ${{ secrets.DAGGER_CLOUD_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/release@v1.1.0 \
+            semantic \
+            --src . \
+            --token env://GITHUB_TOKEN \
+            --dry-run-only=${{ github.event.inputs.dry-run-only || 'false' }}
 
       - name: Sync to released commit
         run: |

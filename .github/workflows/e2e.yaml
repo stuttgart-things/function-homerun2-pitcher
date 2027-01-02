@@ -16,11 +16,10 @@ concurrency:
 jobs:
   e2e:
     name: e2e (kind + Crossplane v2 + Operations)
-    # Dedicated kind-only runners (kind-testing-runner-1 / -2). `concurrency`
-    # above keeps only one job running at a time; the second runner is hot
-    # spare or room for a sibling project. Same pattern as
-    # stuttgart-things/sops-secrets-operator.
-    runs-on: [self-hosted, kind-testing-runner-1]
+    # Dedicated kind-only runners. Select them by the shared label
+    # `kind-testing-labul`, not by machine name, so that any free one can
+    # pick the job up. Same pattern as stuttgart-things/sops-secrets-operator.
+    runs-on: [self-hosted, kind-testing-labul]
     timeout-minutes: 40
     permissions:
       contents: read
@@ -73,6 +72,12 @@ jobs:
           # `crossplane version` exits non-zero without a kubeconfig (it tries
           # to query the server). Verify the binary runs without that.
           crossplane --help >/dev/null && echo "crossplane CLI installed"
+
+      # Several runners share one machine and one home directory. With the
+      # default ~/.kube/config, a kind cluster that another job creates becomes
+      # the current context, and this test would then write into that cluster.
+      - name: Use a kubeconfig of its own
+        run: echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
 
       - name: Scrub leftover kind cluster + registry
         run: |
