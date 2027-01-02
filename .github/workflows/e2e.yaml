@@ -73,6 +73,12 @@ jobs:
           # to query the server). Verify the binary runs without that.
           crossplane --help >/dev/null && echo "crossplane CLI installed"
 
+      # Several runners share one machine and one home directory. With the
+      # default ~/.kube/config, a kind cluster that another job creates becomes
+      # the current context, and this test would then write into that cluster.
+      - name: Use a kubeconfig of its own
+        run: echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
+
       - name: Scrub leftover kind cluster + registry
         run: |
           kind delete cluster --name "${KIND_CLUSTER}" || true
